@@ -3,16 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PDF Tool (Client-Side - No Server Storage)</title>
+  <title>PDF Studio - Edit & Convert</title>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen p-6">
   <div class="max-w-2xl mx-auto bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
-    <h1 class="text-2xl font-bold mb-1">PDF Tool</h1>
-    <p class="text-xs text-slate-400 mb-5">
-      Diproses langsung di browser. Tidak ada file yang disimpan di server.
-    </p>
+    <!-- Navigasi Antar Halaman -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-800">
+      <div>
+        <h1 class="text-2xl font-bold">PDF Studio</h1>
+        <p class="text-xs text-slate-400">100% Client-Side. Tidak ada file yang disimpan di server.</p>
+      </div>
+      <nav class="flex gap-2">
+        <a href="pdf.html" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white">
+          Edit & Convert
+        </a>
+        <a href="kompres.html" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          Kompres KB →
+        </a>
+      </nav>
+    </div>
 
     <input
       id="fileInput"
@@ -52,9 +63,14 @@
 
     <div id="box" class="hidden p-4 rounded-xl bg-slate-800 border border-slate-700">
       <p id="msg" class="text-sm mb-3"></p>
-      <a id="dlBtn" class="hidden inline-block bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm">
-        Download PDF
-      </a>
+      <div class="flex flex-wrap gap-2">
+        <a id="dlBtn" class="hidden inline-block bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm">
+          Download PDF
+        </a>
+        <a href="kompres.html" class="inline-block bg-slate-700 hover:bg-slate-600 text-slate-100 font-semibold px-4 py-2 rounded-lg text-sm">
+          Lanjut Kompres ke Target KB
+        </a>
+      </div>
     </div>
   </div>
 
@@ -86,7 +102,6 @@
       if (file.type === 'image/png') {
         return { type: 'png', bytes: new Uint8Array(await file.arrayBuffer()) };
       }
-      // Konversi format gambar lain (seperti WebP) ke JPG via canvas
       const img = await createImageBitmap(file);
       const canvas = document.createElement('canvas');
       canvas.width = img.width;
