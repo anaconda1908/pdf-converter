@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Target KB Compressor (Client-Side)</title>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+  <div class="max-w-2xl mx-auto bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
+    <h1 class="text-2xl font-bold mb-1">Kompres PDF ke Target KB</h1>
+    <p class="text-xs text-slate-400 mb-5">
+      Diproses 100% di browser. Tidak ada file yang disimpan di server.
+    </p>
+
+    <label class="block text-sm font-medium mb-2">1. Pilih File PDF (mis. 4 MB)</label>
+    <input
+      id="pdfInput"
+      type="file"
+      accept="application/pdf"
+      class="block w-full text-sm text-slate-300 mb-4 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+    />
+
+    <label class="block text-sm font-medium mb-2">2. Pilih Target Ukuran Maksimal</label>
+    <div id="targetGroup" class="grid grid-cols-4 sm:grid-cols-7 gap-2 mb-5">
+      <button type="button" data-kb="100" class="target-btn py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700">100 KB</button>
+      <button type="button" data-kb="150" class="target-btn py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700">150 KB</button>
+      <button type="button" data-kb="200" class="target-btn py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700">200 KB</button>
+      <button type="button" data-kb="300" class="target-btn py-2 rounded-lg text-sm font-semibold bg-blue-600 border border-blue-500">300 KB</button>
+      <button type="button" data-kb="500" class="target-btn py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700">500 KB</button>
+      <button type="button" data-kb="700" class="target-btn py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700">700 KB</button>
+      <button type="button" data-kb="1000" class="target-btn py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700">1000 KB</button>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-3 mb-5">
+      <button onclick="compressToTargetKb()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
+        Proses Kompres PDF
+      </button>
+      <button onclick="wipeAll()" class="bg-rose-700 hover:bg-rose-800 py-2.5 px-4 rounded-lg text-sm font-semibold">
+        Hapus File & Bersihkan Memori
+      </button>
+    </div>
+
+    <div id="resultBox" class="hidden p-4 rounded-xl bg-slate-800 border border-slate-700">
+      <p id="statusText" class="text-sm mb-3"></p>
+      <a id="downloadBtn" class="hidden inline-block bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm">
+        Download PDF Hasil
+      </a>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const { PDFDocument } = PDFLib;
+    let selectedKb = 300;
+    let blobUrl = null;
+
+    document.querySelectorAll('.target-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedKb = Number(btn.dataset.kb);
+        document.querySelectorAll('.target-btn').forEach(b => {
+          b.className = 'target-btn py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700';
+        });
+        btn.className = 'target-btn py-2 rounded-lg text-sm font-semibold bg-blue-600 border border-blue-500';
+      });
+    });
+
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(',')[1];
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function renderPagesToCanvases(pdfBytes, scale) {
+      const loadingTask = pdfjsLib.getDocument({ data: pdfBytes });
+      const pdf = await loadingTask.promise;
+      const canvases = [];
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        canvases.push(canvas);
+      }
+      return canvases;
+    }
+
+    async function buildPdfFromCanvases(canvases, jpegQuality) {
+      const outDoc = await PDFDocument.create();
+      for (const canvas of canvases) {
+        const dataUrl = canvas.toDataURL('image/jpeg', jpegQuality);
+        const jpgBytes = dataUrlToUint8Array(dataUrl);
+        const embedded = await outDoc.embedJpg(jpgBytes);
+        const page = outDoc.addPage([canvas.width, canvas.height]);
+        page.drawImage(embedded, { x: 0, y: 0, width: canvas.width, height: canvas.height });
+      }
+      return await outDoc.save({ useObjectStreams: true });
+    }
+
+    function setOutput(text, bytes = null, filename = 'compressed.pdf') {
+      document.getElementById('resultBox').classList.remove('hidden');
+      document.getElementById('statusText').textContent = text;
+      const dl = document.getElementById('downloadBtn');
+
+      if (blobUrl) {
+        URL.revokeObjectURL(blobUrl);
+        blobUrl = null;
+      }
+
+      if (bytes) {
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        blobUrl = URL.createObjectURL(blob);
+        dl.href = blobUrl;
+        dl.download = filename;
+        dl.classList.remove('hidden');
+      } else {
+        dl.classList.add('hidden');
+      }
+    }
+
+    async function compressToTargetKb() {
+      const file = document.getElementById('pdfInput').files[0];
+      if (!file) return setOutput('Pilih file PDF terlebih dahulu.');
+
+      const origKb = (file.size / 1024).toFixed(1);
+      const targetBytes = selectedKb * 1024;
+      const rawBytes = new Uint8Array(await file.arrayBuffer());
+
+      setOutput(`Ukuran awal: ${origKb} KB. Mencari kombinasi resolusi & kualitas untuk target <= ${selectedKb} KB...`);
+
+      // Kombinasi scale & kualitas JPEG dari tinggi ke rendah
+      const presets = [
+        { scale: 1.5, q: 0.85 },
+        { scale: 1.3, q: 0.75 },
+        { scale: 1.1, q: 0.65 },
+        { scale: 0.9, q: 0.55 },
+        { scale: 0.75, q: 0.45 },
+        { scale: 0.6, q: 0.35 },
+        { scale: 0.5, q: 0.25 },
+        { scale: 0.4, q: 0.18 },
+        { scale: 0.3, q: 0.12 }
+      ];
+
+      let bestBytes = null;
+      let bestDiff = Infinity;
+      let lastScale = null;
+      let cachedCanvases = null;
+
+      for (const p of presets) {
+        if (p.scale !== lastScale) {
+          cachedCanvases = await renderPagesToCanvases(rawBytes.slice(), p.scale);
+          lastScale = p.scale;
+        }
+        const candidate = await buildPdfFromCanvases(cachedCanvases, p.q);
+        const size = candidate.byteLength;
+
+        if (size <= targetBytes) {
+          const diff = targetBytes - size;
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestBytes = candidate;
+          }
+          break; // Sudah dapat ukuran <= target terbaik pada preset tertinggi yang lolos
+        } else {
+          // Simpan fallback terkecil jika semua preset masih di atas target (misal PDF 50 halaman dipaksa 100 KB)
+          if (!bestBytes || size < bestBytes.byteLength) {
+            bestBytes = candidate;
+          }
+        }
+      }
+
+      const finalKb = (bestBytes.byteLength / 1024).toFixed(1);
+      const note = bestBytes.byteLength <= targetBytes
+        ? `Selesai! Dari ${origKb} KB menjadi ${finalKb} KB (target <= ${selectedKb} KB).`
+        : `Selesai pada batas kompresi minimum: dari ${origKb} KB menjadi ${finalKb} KB (target ${selectedKb} KB mungkin terlalu kecil untuk jumlah halaman PDF ini).`;
+
+      setOutput(
+        `${note} Silakan download, lalu klik "Hapus File & Bersihkan Memori".`,
+        bestBytes,
+        `pdf-${selectedKb}kb.pdf`
+      );
+    }
+
+    function wipeAll() {
+      document.getElementById('pdfInput').value = '';
+      if (blobUrl) {
+        URL.revokeObjectURL(blobUrl);
+        blobUrl = null;
+      }
+      document.getElementById('downloadBtn').removeAttribute('href');
+      document.getElementById('downloadBtn').classList.add('hidden');
+      document.getElementById('resultBox').classList.add('hidden');
+      alert('File input dan memori sementara di browser telah dihapus.');
+    }
+
+    window.addEventListener('beforeunload', () => {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    });
+  </script>
+</body>
+</html>
