@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Tool (Client-Side - No Server Storage)</title>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+  <div class="max-w-2xl mx-auto bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
+    <h1 class="text-2xl font-bold mb-1">PDF Tool</h1>
+    <p class="text-xs text-slate-400 mb-5">
+      Diproses langsung di browser. Tidak ada file yang disimpan di server.
+    </p>
+
+    <input
+      id="fileInput"
+      type="file"
+      multiple
+      accept="image/jpeg,image/jpg,image/png,image/webp,application/pdf"
+      class="block w-full text-sm text-slate-300 mb-4 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+    />
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+      <button onclick="imagesToPdf()" class="bg-emerald-600 hover:bg-emerald-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
+        Gambar (JPG/PNG/WebP) → PDF
+      </button>
+      <button onclick="mergePdfs()" class="bg-blue-600 hover:bg-blue-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
+        Gabung (Merge) File PDF
+      </button>
+      <button onclick="resizePdfA4()" class="bg-indigo-600 hover:bg-indigo-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
+        Resize Halaman PDF ke A4
+      </button>
+      <div class="flex gap-2">
+        <input
+          id="deletePageNum"
+          type="number"
+          min="1"
+          placeholder="No. hal (mis. 2)"
+          class="w-32 bg-slate-800 border border-slate-700 rounded-lg px-3 text-sm"
+        />
+        <button onclick="deletePdfPage()" class="flex-1 bg-amber-600 hover:bg-amber-700 py-2.5 px-3 rounded-lg text-sm font-semibold">
+          Hapus Hal
+        </button>
+      </div>
+    </div>
+
+    <button onclick="wipeData()" class="w-full bg-rose-700 hover:bg-rose-800 py-2.5 px-4 rounded-lg text-sm font-semibold mb-5">
+      Hapus File & Bersihkan Memori Sekarang
+    </button>
+
+    <div id="box" class="hidden p-4 rounded-xl bg-slate-800 border border-slate-700">
+      <p id="msg" class="text-sm mb-3"></p>
+      <a id="dlBtn" class="hidden inline-block bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm">
+        Download PDF
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const { PDFDocument } = PDFLib;
+    let blobUrl = null;
+
+    function showStatus(text, urlBytes = null, filename = 'result.pdf') {
+      document.getElementById('box').classList.remove('hidden');
+      document.getElementById('msg').textContent = text;
+      const dl = document.getElementById('dlBtn');
+
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      if (urlBytes) {
+        const blob = new Blob([urlBytes], { type: 'application/pdf' });
+        blobUrl = URL.createObjectURL(blob);
+        dl.href = blobUrl;
+        dl.download = filename;
+        dl.classList.remove('hidden');
+      } else {
+        dl.classList.add('hidden');
+      }
+    }
+
+    async function toJpgBytesIfNeeded(file) {
+      if (file.type === 'image/jpeg' || file.type === 'image/jpg') {
+        return { type: 'jpg', bytes: new Uint8Array(await file.arrayBuffer()) };
+      }
+      if (file.type === 'image/png') {
+        return { type: 'png', bytes: new Uint8Array(await file.arrayBuffer()) };
+      }
+      // Konversi format gambar lain (seperti WebP) ke JPG via canvas
+      const img = await createImageBitmap(file);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      const base64 = dataUrl.split(',')[1];
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return { type: 'jpg', bytes };
+    }
+
+    async function imagesToPdf() {
+      const files = [...document.getElementById('fileInput').files].filter(f => f.type.startsWith('image/'));
+      if (!files.length) return showStatus('Pilih minimal 1 file gambar terlebih dahulu.');
+
+      showStatus('Sedang mengonversi gambar ke PDF...');
+      const doc = await PDFDocument.create();
+      for (const f of files) {
+        const converted = await toJpgBytesIfNeeded(f);
+        const embedded = converted.type === 'png'
+          ? await doc.embedPng(converted.bytes)
+          : await doc.embedJpg(converted.bytes);
+        const page = doc.addPage([embedded.width, embedded.height]);
+        page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
+      }
+      const out = await doc.save();
+      showStatus('Selesai! Unduh file lalu klik "Hapus File & Bersihkan Memori".', out, 'images-to-pdf.pdf');
+    }
+
+    async function mergePdfs() {
+      const files = [...document.getElementById('fileInput').files].filter(f => f.type === 'application/pdf');
+      if (files.length < 2) return showStatus('Pilih minimal 2 file PDF untuk digabung.');
+
+      showStatus('Sedang menggabungkan PDF...');
+      const merged = await PDFDocument.create();
+      for (const f of files) {
+        const src = await PDFDocument.load(await f.arrayBuffer());
+        const pages = await merged.copyPages(src, src.getPageIndices());
+        pages.forEach(p => merged.addPage(p));
+      }
+      const out = await merged.save();
+      showStatus('PDF berhasil digabung!', out, 'merged.pdf');
+    }
+
+    async function resizePdfA4() {
+      const file = [...document.getElementById('fileInput').files].find(f => f.type === 'application/pdf');
+      if (!file) return showStatus('Pilih 1 file PDF untuk di-resize.');
+
+      showStatus('Sedang mengubah ukuran halaman ke A4...');
+      const doc = await PDFDocument.load(await file.arrayBuffer());
+      doc.getPages().forEach(page => page.setSize(595.28, 841.89));
+      const out = await doc.save({ useObjectStreams: true });
+      showStatus('Ukuran halaman PDF diubah ke A4!', out, 'resized-a4.pdf');
+    }
+
+    async function deletePdfPage() {
+      const file = [...document.getElementById('fileInput').files].find(f => f.type === 'application/pdf');
+      const pageNum = parseInt(document.getElementById('deletePageNum').value, 10);
+      if (!file || !pageNum) return showStatus('Pilih file PDF dan isi nomor halaman yang ingin dihapus.');
+
+      const doc = await PDFDocument.load(await file.arrayBuffer());
+      const total = doc.getPageCount();
+      if (pageNum < 1 || pageNum > total) return showStatus(`Nomor halaman harus antara 1 sampai ${total}.`);
+      if (total === 1) return showStatus('PDF hanya punya 1 halaman, tidak bisa dihapus semua.');
+
+      doc.removePage(pageNum - 1);
+      const out = await doc.save();
+      showStatus(`Halaman ${pageNum} berhasil dihapus!`, out, `edited-no-page-${pageNum}.pdf`);
+    }
+
+    function wipeData() {
+      document.getElementById('fileInput').value = '';
+      document.getElementById('deletePageNum').value = '';
+      if (blobUrl) {
+        URL.revokeObjectURL(blobUrl);
+        blobUrl = null;
+      }
+      document.getElementById('dlBtn').removeAttribute('href');
+      document.getElementById('dlBtn').classList.add('hidden');
+      document.getElementById('box').classList.add('hidden');
+      alert('File input dan memori sementara di browser sudah dibersihkan.');
+    }
+
+    window.addEventListener('beforeunload', () => {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    });
+  </script>
+</body>
+</html>
