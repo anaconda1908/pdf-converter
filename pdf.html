@@ -37,7 +37,7 @@
         class="block w-full text-sm text-slate-300 mb-4 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white hover:file:bg-blue-700"
       />
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
         <button type="button" onclick="imagesToPdf()" class="bg-emerald-600 hover:bg-emerald-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
           Gambar (JPG/PNG/WebP) → PDF
         </button>
@@ -47,6 +47,12 @@
         <button type="button" onclick="resizePdfA4()" class="bg-indigo-600 hover:bg-indigo-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
           Resize Halaman PDF ke A4
         </button>
+        <button type="button" onclick="pdfToGrayscale()" class="bg-zinc-700 hover:bg-zinc-600 py-2.5 px-4 rounded-lg text-sm font-semibold">
+          PDF Warna → Hitam Putih
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
         <div class="flex gap-2">
           <input
             id="deletePageNum"
@@ -57,6 +63,18 @@
           />
           <button type="button" onclick="deletePdfPage()" class="flex-1 bg-amber-600 hover:bg-amber-700 py-2.5 px-3 rounded-lg text-sm font-semibold">
             Hapus Hal
+          </button>
+        </div>
+
+        <div class="flex gap-2">
+          <input
+            id="watermarkText"
+            type="text"
+            placeholder="Teks watermark (bebas)"
+            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-3 text-sm"
+          />
+          <button type="button" onclick="addManualWatermark()" class="bg-purple-600 hover:bg-purple-700 py-2.5 px-3 rounded-lg text-sm font-semibold whitespace-nowrap">
+            + Watermark
           </button>
         </div>
       </div>
@@ -106,7 +124,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    const { PDFDocument } = PDFLib;
+    const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
     let selectedKb = 300;
     let blobUrl = null;
 
@@ -237,6 +255,82 @@
       setOutput(`Halaman ${pageNum} berhasil dihapus!`, out, `edited-no-page-${pageNum}.pdf`);
     }
 
+    async function pdfToGrayscale() {
+      const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
+      if (!file) return setOutput('Pilih 1 file PDF berwarna terlebih dahulu.');
+
+      setOutput('Sedang mengubah PDF menjadi hitam putih...');
+      const pdfBytes = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
+      const outDoc = await PDFDocument.create();
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        // Ubah piksel menjadi grayscale
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        for (let j = 0; j < d.length; j += 4) {
+          const gray = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+          d[j] = gray;
+          d[j + 1] = gray;
+          d[j + 2] = gray;
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        const jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.85));
+        const embedded = await outDoc.embedJpg(jpgBytes);
+        const outPage = outDoc.addPage([canvas.width, canvas.height]);
+        outPage.drawImage(embedded, { x: 0, y: 0, width: canvas.width, height: canvas.height });
+      }
+
+      const out = await outDoc.save({ useObjectStreams: true });
+      setOutput('PDF berhasil diubah menjadi hitam putih!', out, 'grayscale.pdf');
+    }
+
+    async function addManualWatermark() {
+      const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
+      const text = document.getElementById('watermarkText').value.trim();
+      if (!file) return setOutput('Pilih 1 file PDF terlebih dahulu.');
+      if (!text) return setOutput('Ketik teks watermark sesuai kemauan kamu terlebih dahulu.');
+
+      setOutput(`Menambahkan watermark "${text}" ke semua halaman...`);
+      const doc = await PDFDocument.load(await file.arrayBuffer());
+      const font = await doc.embedFont(StandardFonts.HelveticaBold);
+
+      // Bersihkan karakter non-WinAnsi agar tidak error saat embed teks standar
+      const safeText = text.replace(/[^\x20-\x7E]/g, ' ');
+
+      doc.getPages().forEach(page => {
+        const { width, height } = page.getSize();
+        const fontSize = Math.max(20, Math.min(width, height) / 10);
+        const textWidth = font.widthOfTextAtSize(safeText, fontSize);
+        const x = (width - textWidth * Math.cos(Math.PI / 4)) / 2;
+        const y = height / 2 - (textWidth * Math.sin(Math.PI / 4)) / 2;
+
+        page.drawText(safeText, {
+          x: Math.max(20, x),
+          y: Math.max(20, y),
+          size: fontSize,
+          font,
+          color: rgb(0.55, 0.55, 0.55),
+          opacity: 0.35,
+          rotate: degrees(45)
+        });
+      });
+
+      const out = await doc.save();
+      setOutput(`Watermark "${text}" berhasil ditambahkan!`, out, 'watermarked.pdf');
+    }
+
     async function renderPagesToCanvases(pdfBytes, scale) {
       const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
       const canvases = [];
@@ -319,6 +413,7 @@
       document.getElementById('editFileInput').value = '';
       document.getElementById('kompresFileInput').value = '';
       document.getElementById('deletePageNum').value = '';
+      document.getElementById('watermarkText').value = '';
       if (blobUrl) {
         URL.revokeObjectURL(blobUrl);
         blobUrl = null;
