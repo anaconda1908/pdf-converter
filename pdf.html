@@ -86,7 +86,7 @@
       </div>
     </div>
 
-    <!-- TAB 2: KOMPRES KB (TETAP TAJAM & FORMAT PDF) -->
+    <!-- TAB 2: KOMPRES KB -->
     <div id="panelKompres" class="hidden">
       <label class="block text-sm font-medium mb-2">1. Pilih File PDF (mis. 4 MB)</label>
       <input
@@ -108,11 +108,11 @@
       </div>
 
       <p class="text-xs text-slate-400 mb-4">
-        Mode Tajam Aktif: hasil tetap berformat <strong>.pdf</strong> dan struktur/teks dijaga agar tidak buram.
+        Hasil tetap berupa file <strong>.pdf</strong> dan dijaga agar tetap tajam (tidak buram).
       </p>
 
       <button type="button" onclick="compressToTargetKb()" class="w-full bg-emerald-600 hover:bg-emerald-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
-        Proses Kompres PDF Tajam
+        Proses Kompres PDF
       </button>
     </div>
 
@@ -320,11 +320,12 @@
       const file = document.getElementById('kompresFileInput').files[0];
       if (!file) return setOutput('Pilih file PDF terlebih dahulu.');
 
-      const origKb = (file.size / 1024).toFixed(1);
+      const origBytes = file.size;
+      const origKb = (origBytes / 1024).toFixed(1);
       const targetBytes = selectedKb * 1024;
       const rawBytes = new Uint8Array(await file.arrayBuffer());
 
-      setOutput(`Mengoptimalkan file PDF (${origKb} KB) agar tetap tajam...`);
+      setOutput(`Sedang mengompres PDF (${origKb} KB)...`);
 
       try {
         const doc = await PDFDocument.load(rawBytes, { updateMetadata: false });
@@ -335,20 +336,48 @@
         doc.setProducer('');
         doc.setCreator('');
 
-        const outPdfBytes = await doc.save({ useObjectStreams: true });
-        const finalKb = (outPdfBytes.byteLength / 1024).toFixed(1);
+        let outPdfBytes = await doc.save({ useObjectStreams: true });
 
-        const statusMsg = outPdfBytes.byteLength <= targetBytes
-          ? `Selesai! Hasil berupa file PDF tajam: ${origKb} KB → ${finalKb} KB (target <= ${selectedKb} KB).`
-          : `Selesai! : ${origKb} KB → ${finalKb} KB.`;
+        if (outPdfBytes.byteLength >= origBytes * 0.98) {
+          const pdf = await pdfjsLib.getDocument({ data: rawBytes.slice() }).promise;
+          const sharpDoc = await PDFDocument.create();
+
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const vp = page.getViewport({ scale: 1.75 });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.floor(vp.width));
+            canvas.height = Math.max(1, Math.floor(vp.height));
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+            const emb = await sharpDoc.embedJpg(dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.85)));
+            const outPage = sharpDoc.addPage([canvas.width, canvas.height]);
+            outPage.drawImage(emb, { x: 0, y: 0, width: canvas.width, height: canvas.height });
+          }
+
+          const sharpCandidate = await sharpDoc.save({ useObjectStreams: true });
+          if (sharpCandidate.byteLength < outPdfBytes.byteLength) {
+            outPdfBytes = sharpCandidate;
+          }
+        }
+
+        const finalKb = (outPdfBytes.byteLength / 1024).toFixed(1);
+        const targetInfo = outPdfBytes.byteLength <= targetBytes
+          ? `(target <= ${selectedKb} KB)`
+          : `(hasil tetap tajam)`;
 
         return setOutput(
-          statusMsg,
+          `sudah berhasil di kompres — ${origKb} KB → ${finalKb} KB ${targetInfo}.`,
           outPdfBytes,
           `hasil-kompres-${finalKb.replace('.', '-')}kb.pdf`
         );
       } catch (err) {
-        return setOutput('Gagal memproses PDF. Pastikan file tidak terenkripsi atau dikunci password.');
+        return setOutput('Gagal mengompres file PDF. Pastikan file tidak terenkripsi atau dikunci password.');
       }
     }
 
