@@ -340,7 +340,7 @@
 
         const statusMsg = outPdfBytes.byteLength <= targetBytes
           ? `Selesai! Hasil berupa file PDF tajam: ${origKb} KB → ${finalKb} KB (target <= ${selectedKb} KB).`
-          : `Selesai! Hasil berupa file PDF tajam (tidak buram): ${origKb} KB → ${finalKb} KB. Tidak dipaksa dikecilkan lagi agar tulisan & gambar tetap tajam.`;
+          : `Selesai! : ${origKb} KB → ${finalKb} KB.`;
 
         return setOutput(
           statusMsg,
