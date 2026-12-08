@@ -9,7 +9,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen p-6">
-  <div class="max-w-2xl mx-auto bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
+  <div class="max-w-3xl mx-auto bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
     <!-- Menu Bar -->
     <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-800">
       <div>
@@ -28,7 +28,7 @@
 
     <!-- PANEL 1: EDIT & CONVERT -->
     <div id="panelEdit">
-      <label class="block text-sm font-medium mb-2">Pilih File (JPG, PNG, WebP, atau PDF)</label>
+      <label class="block text-sm font-medium mb-2">Pilih File (JPG, PNG, WebP, atau PDF / Hasil Scan)</label>
       <input
         id="editFileInput"
         type="file"
@@ -51,6 +51,10 @@
           PDF Warna → Hitam Putih
         </button>
       </div>
+
+      <button type="button" onclick="cleanScannedPdf()" class="w-full bg-teal-600 hover:bg-teal-700 py-2.5 px-4 rounded-lg text-sm font-semibold mb-3">
+        Bersihkan Hasil Scan (Kontras Tinggi / Tajamkan Teks)
+      </button>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
         <div class="flex gap-2">
@@ -88,6 +92,59 @@
         <button type="button" onclick="rotatePdfPages()" class="flex-1 bg-cyan-600 hover:bg-cyan-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
           Rotate Halaman PDF
         </button>
+      </div>
+
+      <!-- EDITOR TEKS INTERAKTIF PER HALAMAN -->
+      <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-100">Edit / Ganti Teks pada Halaman PDF</h2>
+            <p class="text-xs text-slate-400">Muat halaman, klik area teks di preview, lalu ketik teks pengganti.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="editorPageNum"
+              type="number"
+              min="1"
+              value="1"
+              class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm"
+            />
+            <button type="button" onclick="loadPageForTextEdit()" class="bg-sky-600 hover:bg-sky-700 px-3 py-1.5 rounded-lg text-xs font-semibold">
+              Buka Halaman
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+          <input
+            id="replacementText"
+            type="text"
+            placeholder="Teks baru / pengganti"
+            class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+          />
+          <input
+            id="replacementFontSize"
+            type="number"
+            min="8"
+            max="72"
+            value="14"
+            placeholder="Ukuran font"
+            class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+          />
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-3">
+          <button type="button" onclick="undoTextEdit()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-xs font-semibold">
+            Undo Titik Terakhir
+          </button>
+          <button type="button" onclick="saveEditedTextPdf()" class="bg-emerald-600 hover:bg-emerald-700 px-4 py-1.5 rounded-lg text-xs font-semibold">
+            Simpan & Jadi PDF
+          </button>
+        </div>
+
+        <div id="textEditorWrap" class="hidden overflow-auto max-h-96 border border-slate-700 rounded-lg bg-slate-950 p-2">
+          <canvas id="textEditorCanvas" class="mx-auto cursor-crosshair bg-white"></canvas>
+        </div>
       </div>
     </div>
 
@@ -138,6 +195,11 @@
     const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
     let selectedKb = 300;
     let blobUrl = null;
+
+    // State editor teks
+    let editorBaseCanvas = document.createElement('canvas');
+    let editorPatches = []; // { x, y, width, height, text, size }
+    let activeEditorPage = 1;
 
     function switchTab(tab) {
       const isEdit = tab === 'edit';
@@ -306,6 +368,48 @@
       setOutput('PDF berhasil diubah menjadi hitam putih!', out, 'grayscale.pdf');
     }
 
+    async function cleanScannedPdf() {
+      const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
+      if (!file) return setOutput('Pilih 1 file PDF hasil scan terlebih dahulu.');
+
+      setOutput('Sedang membersihkan dan menajamkan hasil scan...');
+      const pdfBytes = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
+      const outDoc = await PDFDocument.create();
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        for (let j = 0; j < d.length; j += 4) {
+          const gray = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+          // Tingkatkan kontras agar latar kusam jadi putih bersih dan teks lebih tegas
+          const clean = gray > 205 ? 255 : Math.max(0, Math.min(255, (gray - 128) * 1.45 + 128));
+          d[j] = clean;
+          d[j + 1] = clean;
+          d[j + 2] = clean;
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        const jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.85));
+        const embedded = await outDoc.embedJpg(jpgBytes);
+        const outPage = outDoc.addPage([canvas.width, canvas.height]);
+        outPage.drawImage(embedded, { x: 0, y: 0, width: canvas.width, height: canvas.height });
+      }
+
+      const out = await outDoc.save({ useObjectStreams: true });
+      setOutput('Hasil scan berhasil dibersihkan!', out, 'cleaned-scan.pdf');
+    }
+
     async function addManualWatermark() {
       const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
       const text = document.getElementById('watermarkText').value.trim();
@@ -355,6 +459,116 @@
       setOutput(`Semua halaman berhasil diputar ${angle}°!`, out, `rotated-${angle}.pdf`);
     }
 
+    // --- FITUR EDIT TEKS PADA HALAMAN PDF ---
+    async function loadPageForTextEdit() {
+      const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
+      const pageNum = parseInt(document.getElementById('editorPageNum').value, 10) || 1;
+      if (!file) return setOutput('Pilih 1 file PDF terlebih dahulu.');
+
+      const pdfBytes = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
+      if (pageNum < 1 || pageNum > pdf.numPages) {
+        return setOutput(`Nomor halaman harus antara 1 sampai ${pdf.numPages}.`);
+      }
+
+      activeEditorPage = pageNum;
+      editorPatches = [];
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.3 });
+
+      editorBaseCanvas.width = Math.max(1, Math.floor(viewport.width));
+      editorBaseCanvas.height = Math.max(1, Math.floor(viewport.height));
+      const baseCtx = editorBaseCanvas.getContext('2d');
+      baseCtx.fillStyle = '#ffffff';
+      baseCtx.fillRect(0, 0, editorBaseCanvas.width, editorBaseCanvas.height);
+      await page.render({ canvasContext: baseCtx, viewport }).promise;
+
+      const viewCanvas = document.getElementById('textEditorCanvas');
+      viewCanvas.width = editorBaseCanvas.width;
+      viewCanvas.height = editorBaseCanvas.height;
+      document.getElementById('textEditorWrap').classList.remove('hidden');
+      redrawEditorCanvas();
+      setOutput(`Halaman ${pageNum} dibuka. Isi "Teks baru / pengganti" lalu klik bagian teks yang ingin diganti.`);
+    }
+
+    function redrawEditorCanvas() {
+      const viewCanvas = document.getElementById('textEditorCanvas');
+      const ctx = viewCanvas.getContext('2d');
+      ctx.clearRect(0, 0, viewCanvas.width, viewCanvas.height);
+      ctx.drawImage(editorBaseCanvas, 0, 0);
+
+      for (const p of editorPatches) {
+        // Tutup teks lama dengan kotak putih
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(p.x, p.y - p.size * 0.85, p.width, p.size * 1.25);
+
+        // Tulis teks pengganti
+        ctx.fillStyle = '#000000';
+        ctx.font = `${p.size}px Arial, sans-serif`;
+        ctx.fillText(p.text, p.x, p.y);
+      }
+    }
+
+    document.getElementById('textEditorCanvas').addEventListener('click', (e) => {
+      const text = document.getElementById('replacementText').value;
+      const size = parseInt(document.getElementById('replacementFontSize').value, 10) || 14;
+      if (!text.trim()) {
+        return setOutput('Ketik dulu "Teks baru / pengganti" sebelum mengklik area di halaman PDF.');
+      }
+
+      const canvas = e.currentTarget;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+
+      const tmpCtx = canvas.getContext('2d');
+      tmpCtx.font = `${size}px Arial, sans-serif`;
+      const width = Math.max(tmpCtx.measureText(text).width + 12, 40);
+
+      editorPatches.push({ x, y, width, height: size * 1.25, text, size });
+      redrawEditorCanvas();
+    });
+
+    function undoTextEdit() {
+      if (!editorPatches.length) return;
+      editorPatches.pop();
+      redrawEditorCanvas();
+    }
+
+    async function saveEditedTextPdf() {
+      const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
+      if (!file) return setOutput('Pilih 1 file PDF terlebih dahulu.');
+      if (!editorBaseCanvas.width) return setOutput('Buka halaman terlebih dahulu.');
+
+      setOutput(`Menyimpan hasil edit teks halaman ${activeEditorPage}...`);
+      const pdfBytes = new Uint8Array(await file.arrayBuffer());
+      const srcDoc = await PDFDocument.load(pdfBytes);
+      const outDoc = await PDFDocument.create();
+
+      const viewCanvas = document.getElementById('textEditorCanvas');
+      const editedPageBytes = dataUrlToUint8Array(viewCanvas.toDataURL('image/jpeg', 0.9));
+      const embeddedEdited = await outDoc.embedJpg(editedPageBytes);
+
+      const pageCount = srcDoc.getPageCount();
+      for (let i = 0; i < pageCount; i++) {
+        if (i === activeEditorPage - 1) {
+          const origPage = srcDoc.getPage(i);
+          const { width, height } = origPage.getSize();
+          const newPage = outDoc.addPage([width, height]);
+          newPage.drawImage(embeddedEdited, { x: 0, y: 0, width, height });
+        } else {
+          const [copied] = await outDoc.copyPages(srcDoc, [i]);
+          outDoc.addPage(copied);
+        }
+      }
+
+      const out = await outDoc.save({ useObjectStreams: true });
+      setOutput('Hasil edit teks berhasil dijadikan PDF!', out, `edited-text-p${activeEditorPage}.pdf`);
+    }
+
+    // --- KOMPRES TARGET KB ---
     async function renderPagesToCanvases(pdfBytes, scale) {
       const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
       const canvases = [];
@@ -439,6 +653,12 @@
       document.getElementById('deletePageNum').value = '';
       document.getElementById('watermarkText').value = '';
       document.getElementById('rotateAngle').value = '90';
+      document.getElementById('editorPageNum').value = '1';
+      document.getElementById('replacementText').value = '';
+      document.getElementById('replacementFontSize').value = '14';
+      editorPatches = [];
+      document.getElementById('textEditorWrap').classList.add('hidden');
+
       if (blobUrl) {
         URL.revokeObjectURL(blobUrl);
         blobUrl = null;
