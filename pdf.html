@@ -3,165 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PDF Studio Mudah - Preview & Edit</title>
+  <title>PDF All-in-One Studio</title>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-4 sm:p-6">
-  <div class="max-w-4xl mx-auto bg-slate-900 border border-slate-800 p-5 sm:p-6 rounded-2xl shadow-xl">
-    <!-- Header & Menu -->
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+  <div class="max-w-2xl mx-auto bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
+    <!-- Menu Bar -->
     <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-800">
       <div>
-        <h1 class="text-2xl font-bold">PDF Studio</h1>
-        <p class="text-xs text-slate-400">100% jalan di browser. Tidak ada file yang disimpan di server.</p>
+        <h1 class="text-2xl font-bold">PDF All-in-One Studio</h1>
+        <p class="text-xs text-slate-400">100% Client-Side. File tidak tersimpan di server.</p>
       </div>
-      <div class="flex gap-2">
-        <button type="button" id="tabEdit" onclick="switchTab('edit')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white">
+      <nav class="flex gap-2">
+        <button type="button" id="tabEdit" onclick="switchTab('edit')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white">
           Edit & Convert
         </button>
-        <button type="button" id="tabKompres" onclick="switchTab('kompres')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700">
+        <button type="button" id="tabKompres" onclick="switchTab('kompres')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
           Kompres KB
         </button>
-        <button type="button" onclick="wipeAll()" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-rose-700 hover:bg-rose-800 text-white">
-          Hapus Semua
-        </button>
-      </div>
+      </nav>
     </div>
 
-    <!-- TAB 1: EDIT & CONVERT -->
+    <!-- PANEL 1: EDIT & CONVERT -->
     <div id="panelEdit">
-      <label class="block text-sm font-medium mb-2">1. Pilih File (JPG, PNG, WebP, atau PDF / Scan)</label>
+      <label class="block text-sm font-medium mb-2">Pilih File (JPG, PNG, WebP, atau PDF)</label>
       <input
         id="editFileInput"
         type="file"
         multiple
         accept="image/jpeg,image/jpg,image/png,image/webp,application/pdf"
-        onchange="onFilePicked()"
         class="block w-full text-sm text-slate-300 mb-4 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white hover:file:bg-blue-700"
       />
 
-      <!-- Aksi Cepat -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4">
-        <button type="button" onclick="imagesToPdf()" class="bg-emerald-600 hover:bg-emerald-700 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold">
-          Gambar → PDF
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <button type="button" onclick="imagesToPdf()" class="bg-emerald-600 hover:bg-emerald-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
+          Gambar (JPG/PNG/WebP) → PDF
         </button>
-        <button type="button" onclick="mergePdfs()" class="bg-blue-600 hover:bg-blue-700 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold">
-          Gabung PDF
+        <button type="button" onclick="mergePdfs()" class="bg-blue-600 hover:bg-blue-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
+          Gabung (Merge) File PDF
         </button>
-        <button type="button" onclick="resizePdfA4()" class="bg-indigo-600 hover:bg-indigo-700 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold">
-          Resize ke A4
+        <button type="button" onclick="resizePdfA4()" class="bg-indigo-600 hover:bg-indigo-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
+          Resize Halaman PDF ke A4
         </button>
-        <button type="button" onclick="pdfToGrayscale()" class="bg-zinc-700 hover:bg-zinc-600 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold">
-          Hitam Putih
+        <button type="button" onclick="pdfToGrayscale()" class="bg-zinc-700 hover:bg-zinc-600 py-2.5 px-4 rounded-lg text-sm font-semibold">
+          PDF Warna → Hitam Putih
         </button>
-        <button type="button" onclick="cleanScannedPdf()" class="bg-teal-600 hover:bg-teal-700 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold">
-          Bersihkan Scan
-        </button>
-        <div class="flex gap-1.5">
-          <input id="deletePageNum" type="number" min="1" placeholder="Hal" class="w-16 bg-slate-800 border border-slate-700 rounded-lg px-2 text-xs sm:text-sm" />
-          <button type="button" onclick="deletePdfPage()" class="flex-1 bg-amber-600 hover:bg-amber-700 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <div class="flex gap-2">
+          <input
+            id="deletePageNum"
+            type="number"
+            min="1"
+            placeholder="No. hal (mis. 2)"
+            class="w-32 bg-slate-800 border border-slate-700 rounded-lg px-3 text-sm"
+          />
+          <button type="button" onclick="deletePdfPage()" class="flex-1 bg-amber-600 hover:bg-amber-700 py-2.5 px-3 rounded-lg text-sm font-semibold">
             Hapus Hal
           </button>
         </div>
-      </div>
 
-      <!-- Watermark & Rotate -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
         <div class="flex gap-2">
-          <input id="watermarkText" type="text" placeholder="Ketik watermark bebas..." class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <button type="button" onclick="addManualWatermark()" class="bg-purple-600 hover:bg-purple-700 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap">
+          <input
+            id="watermarkText"
+            type="text"
+            placeholder="Teks watermark (bebas)"
+            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-3 text-sm"
+          />
+          <button type="button" onclick="addManualWatermark()" class="bg-purple-600 hover:bg-purple-700 py-2.5 px-3 rounded-lg text-sm font-semibold whitespace-nowrap">
             + Watermark
           </button>
         </div>
-        <div class="flex gap-2">
-          <select id="rotateAngle" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-xs sm:text-sm">
-            <option value="90">Putar 90°</option>
-            <option value="180">Putar 180°</option>
-            <option value="270">Putar 270°</option>
-          </select>
-          <button type="button" onclick="rotatePdfPages()" class="flex-1 bg-cyan-600 hover:bg-cyan-700 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold">
-            Rotate Semua Hal
-          </button>
-        </div>
       </div>
 
-      <!-- PREVIEW & EDIT LANGSUNG DI ATAS PREVIEW -->
-      <div class="p-4 rounded-xl bg-slate-800/80 border border-slate-700">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 class="text-base font-bold">2. Preview & Edit Teks di Halaman</h2>
-            <p class="text-xs text-slate-400">Tarik kotak kuning ke posisi teks, isi teks pengganti, lalu klik "Tempel ke Preview".</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="changePreviewPage(-1)" class="bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded text-xs font-bold">◀</button>
-            <span id="pageIndicator" class="text-xs font-semibold px-2">Hal 1 / 1</span>
-            <button type="button" onclick="changePreviewPage(1)" class="bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded text-xs font-bold">▶</button>
-          </div>
-        </div>
-
-        <!-- Kontrol Edit Kotak -->
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-3">
-          <input
-            id="boxTextInput"
-            type="text"
-            placeholder="Tulis teks di sini..."
-            oninput="syncBoxText()"
-            class="sm:col-span-2 bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm"
-          />
-          <input
-            id="boxFontSize"
-            type="number"
-            min="8"
-            max="64"
-            value="14"
-            oninput="syncBoxStyle()"
-            title="Ukuran huruf (px)"
-            class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm"
-          />
-          <label class="flex items-center gap-2 bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs">
-            <input id="coverOldText" type="checkbox" checked class="rounded" />
-            <span>Tutup teks lama</span>
-          </label>
-        </div>
-
-        <div class="flex flex-wrap gap-2 mb-3">
-          <button type="button" onclick="applyBoxToCanvas()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3.5 py-1.5 rounded-lg text-xs">
-            Tempel ke Preview
-          </button>
-          <button type="button" onclick="undoPreview()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-xs font-semibold">
-            Batalkan Tempelan Terakhir
-          </button>
-          <button type="button" onclick="exportPreviewAsPdf()" class="bg-emerald-600 hover:bg-emerald-700 font-bold px-4 py-1.5 rounded-lg text-xs ml-auto">
-            Simpan Halaman Jadi PDF
-          </button>
-        </div>
-
-        <!-- Area Preview -->
-        <div id="previewEmpty" class="text-center py-10 text-xs text-slate-400 border border-dashed border-slate-700 rounded-xl">
-          Pilih file PDF terlebih dahulu untuk menampilkan preview halaman di sini.
-        </div>
-
-        <div id="previewStageWrap" class="hidden overflow-auto max-h-[540px] bg-slate-950 p-3 rounded-xl border border-slate-700">
-          <div id="previewStage" class="relative inline-block mx-auto select-none">
-            <canvas id="previewCanvas" class="block rounded shadow"></canvas>
-
-            <!-- Kotak Teks yang Bisa Digeser -->
-            <div
-              id="floatingBox"
-              onmousedown="startDrag(event)"
-              ontouchstart="startDrag(event)"
-              style="left: 40px; top: 40px; font-size: 14px;"
-              class="absolute cursor-move border-2 border-dashed border-amber-400 bg-white/95 text-black px-1.5 py-0.5 leading-none whitespace-nowrap shadow-md"
-            >
-              <span id="floatingBoxLabel">Teks di sini</span>
-            </div>
-          </div>
-        </div>
+      <div class="flex gap-2 mb-4">
+        <select id="rotateAngle" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm">
+          <option value="90">Putar 90° (Searah Jarum Jam)</option>
+          <option value="180">Putar 180° (Terbalik)</option>
+          <option value="270">Putar 270° / -90°</option>
+        </select>
+        <button type="button" onclick="rotatePdfPages()" class="flex-1 bg-cyan-600 hover:bg-cyan-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
+          Rotate Halaman PDF
+        </button>
       </div>
     </div>
 
-    <!-- TAB 2: KOMPRES KB -->
+    <!-- PANEL 2: KOMPRES KB -->
     <div id="panelKompres" class="hidden">
       <label class="block text-sm font-medium mb-2">1. Pilih File PDF (mis. 4 MB)</label>
       <input
@@ -182,13 +112,18 @@
         <button type="button" data-kb="1000" class="target-btn py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700">1000 KB</button>
       </div>
 
-      <button type="button" onclick="compressToTargetKb()" class="w-full bg-emerald-600 hover:bg-emerald-700 py-2.5 px-4 rounded-lg text-sm font-semibold">
+      <button type="button" onclick="compressToTargetKb()" class="w-full bg-emerald-600 hover:bg-emerald-700 py-2.5 px-4 rounded-lg text-sm font-semibold mb-4">
         Proses Kompres PDF
       </button>
     </div>
 
-    <!-- HASIL & DOWNLOAD -->
-    <div id="resultBox" class="hidden mt-5 p-4 rounded-xl bg-slate-800 border border-slate-700">
+    <!-- Tombol Hapus File & Memori -->
+    <button type="button" onclick="wipeAll()" class="w-full bg-rose-700 hover:bg-rose-800 py-2.5 px-4 rounded-lg text-sm font-semibold mb-5">
+      Hapus File & Bersihkan Memori Sekarang
+    </button>
+
+    <!-- Hasil & Download -->
+    <div id="resultBox" class="hidden p-4 rounded-xl bg-slate-800 border border-slate-700">
       <p id="statusText" class="text-sm mb-3"></p>
       <a id="downloadBtn" class="hidden inline-block bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm">
         Download Hasil PDF
@@ -204,25 +139,18 @@
     let selectedKb = 300;
     let blobUrl = null;
 
-    // Preview & edit state
-    let pdfProxy = null;
-    let currentPageNum = 1;
-    let totalPagesNum = 1;
-    let historySnapshots = [];
-    let dragging = false;
-    let offsetX = 0;
-    let offsetY = 0;
-
     function switchTab(tab) {
       const isEdit = tab === 'edit';
       document.getElementById('panelEdit').classList.toggle('hidden', !isEdit);
       document.getElementById('panelKompres').classList.toggle('hidden', isEdit);
+
       document.getElementById('tabEdit').className = isEdit
-        ? 'px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white'
-        : 'px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700';
+        ? 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+        : 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
+
       document.getElementById('tabKompres').className = !isEdit
-        ? 'px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white'
-        : 'px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700';
+        ? 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+        : 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
     }
 
     document.querySelectorAll('.target-btn').forEach(btn => {
@@ -239,10 +167,12 @@
       document.getElementById('resultBox').classList.remove('hidden');
       document.getElementById('statusText').textContent = text;
       const dl = document.getElementById('downloadBtn');
+
       if (blobUrl) {
         URL.revokeObjectURL(blobUrl);
         blobUrl = null;
       }
+
       if (bytes) {
         const blob = new Blob([bytes], { type: 'application/pdf' });
         blobUrl = URL.createObjectURL(blob);
@@ -262,137 +192,6 @@
       return bytes;
     }
 
-    // --- PREVIEW & DRAG KOTAK TEKS ---
-    async function onFilePicked() {
-      const pdfFile = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
-      if (!pdfFile) return;
-      const bytes = new Uint8Array(await pdfFile.arrayBuffer());
-      pdfProxy = await pdfjsLib.getDocument({ data: bytes }).promise;
-      totalPagesNum = pdfProxy.numPages;
-      currentPageNum = 1;
-      await renderPreviewPage(currentPageNum);
-    }
-
-    async function renderPreviewPage(num) {
-      if (!pdfProxy) return;
-      const page = await pdfProxy.getPage(num);
-      const viewport = page.getViewport({ scale: 1.15 });
-      const canvas = document.getElementById('previewCanvas');
-      canvas.width = Math.max(1, Math.floor(viewport.width));
-      canvas.height = Math.max(1, Math.floor(viewport.height));
-
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: ctx, viewport }).promise;
-
-      historySnapshots = [];
-      document.getElementById('pageIndicator').textContent = `Hal ${num} / ${totalPagesNum}`;
-      document.getElementById('previewEmpty').classList.add('hidden');
-      document.getElementById('previewStageWrap').classList.remove('hidden');
-    }
-
-    async function changePreviewPage(delta) {
-      if (!pdfProxy) return;
-      const next = currentPageNum + delta;
-      if (next < 1 || next > totalPagesNum) return;
-      currentPageNum = next;
-      await renderPreviewPage(currentPageNum);
-    }
-
-    function syncBoxText() {
-      const val = document.getElementById('boxTextInput').value;
-      document.getElementById('floatingBoxLabel').textContent = val || 'Teks di sini';
-    }
-
-    function syncBoxStyle() {
-      const size = parseInt(document.getElementById('boxFontSize').value, 10) || 14;
-      document.getElementById('floatingBox').style.fontSize = `${size}px`;
-    }
-
-    function startDrag(e) {
-      dragging = true;
-      const box = document.getElementById('floatingBox');
-      const stage = document.getElementById('previewStage');
-      const stageRect = stage.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      offsetX = clientX - stageRect.left - box.offsetLeft;
-      offsetY = clientY - stageRect.top - box.offsetTop;
-    }
-
-    window.addEventListener('mousemove', (e) => {
-      if (!dragging) return;
-      const box = document.getElementById('floatingBox');
-      const stage = document.getElementById('previewStage');
-      const stageRect = stage.getBoundingClientRect();
-      const maxX = Math.max(0, stage.clientWidth - box.offsetWidth);
-      const maxY = Math.max(0, stage.clientHeight - box.offsetHeight);
-      const x = Math.min(maxX, Math.max(0, e.clientX - stageRect.left - offsetX));
-      const y = Math.min(maxY, Math.max(0, e.clientY - stageRect.top - offsetY));
-      box.style.left = `${x}px`;
-      box.style.top = `${y}px`;
-    });
-
-    window.addEventListener('mouseup', () => { dragging = false; });
-
-    function applyBoxToCanvas() {
-      const text = document.getElementById('boxTextInput').value;
-      if (!text.trim()) return alert('Ketik teks dulu di kolom "Tulis teks di sini...".');
-
-      const canvas = document.getElementById('previewCanvas');
-      const ctx = canvas.getContext('2d');
-      historySnapshots.push(canvas.toDataURL('image/png'));
-
-      const box = document.getElementById('floatingBox');
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-
-      const x = box.offsetLeft * scaleX;
-      const y = box.offsetTop * scaleY;
-      const w = Math.max(box.offsetWidth * scaleX, ctx.measureText(text).width + 10);
-      const size = (parseInt(document.getElementById('boxFontSize').value, 10) || 14) * scaleY;
-      const h = size * 1.25;
-
-      if (document.getElementById('coverOldText').checked) {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x, y, w, h);
-      }
-
-      ctx.fillStyle = '#000000';
-      ctx.font = `${size}px Arial, sans-serif`;
-      ctx.textBaseline = 'top';
-      ctx.fillText(text, x + 2, y + 2);
-    }
-
-    function undoPreview() {
-      if (!historySnapshots.length) return;
-      const prevUrl = historySnapshots.pop();
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.getElementById('previewCanvas');
-        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-        canvas.getContext('2d').drawImage(img, 0, 0);
-      };
-      img.src = prevUrl;
-    }
-
-    async function exportPreviewAsPdf() {
-      const canvas = document.getElementById('previewCanvas');
-      if (!canvas.width) return setOutput('Belum ada halaman preview yang dibuka.');
-
-      setOutput('Menyimpan halaman yang sudah diedit ke PDF...');
-      const doc = await PDFDocument.create();
-      const jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.92));
-      const embedded = await doc.embedJpg(jpgBytes);
-      const page = doc.addPage([canvas.width, canvas.height]);
-      page.drawImage(embedded, { x: 0, y: 0, width: canvas.width, height: canvas.height });
-      const out = await doc.save({ useObjectStreams: true });
-      setOutput(`Halaman ${currentPageNum} berhasil disimpan jadi PDF!`, out, `edited-page-${currentPageNum}.pdf`);
-    }
-
-    // --- FITUR LAINNYA ---
     async function toImageBytes(file) {
       if (file.type === 'image/jpeg' || file.type === 'image/jpg') {
         return { type: 'jpg', bytes: new Uint8Array(await file.arrayBuffer()) };
@@ -410,53 +209,75 @@
 
     async function imagesToPdf() {
       const files = [...document.getElementById('editFileInput').files].filter(f => f.type.startsWith('image/'));
-      if (!files.length) return setOutput('Pilih minimal 1 file gambar.');
+      if (!files.length) return setOutput('Pilih minimal 1 file gambar terlebih dahulu.');
+
+      setOutput('Sedang mengonversi gambar ke PDF...');
       const doc = await PDFDocument.create();
       for (const f of files) {
-        const c = await toImageBytes(f);
-        const emb = c.type === 'png' ? await doc.embedPng(c.bytes) : await doc.embedJpg(c.bytes);
-        const page = doc.addPage([emb.width, emb.height]);
-        page.drawImage(emb, { x: 0, y: 0, width: emb.width, height: emb.height });
+        const converted = await toImageBytes(f);
+        const embedded = converted.type === 'png'
+          ? await doc.embedPng(converted.bytes)
+          : await doc.embedJpg(converted.bytes);
+        const page = doc.addPage([embedded.width, embedded.height]);
+        page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
       }
-      setOutput('Gambar berhasil dijadikan PDF!', await doc.save(), 'images-to-pdf.pdf');
+      const out = await doc.save();
+      setOutput('Selesai! Unduh file lalu klik "Hapus File & Bersihkan Memori Sekarang".', out, 'images-to-pdf.pdf');
     }
 
     async function mergePdfs() {
       const files = [...document.getElementById('editFileInput').files].filter(f => f.type === 'application/pdf');
-      if (files.length < 2) return setOutput('Pilih minimal 2 file PDF.');
+      if (files.length < 2) return setOutput('Pilih minimal 2 file PDF untuk digabung.');
+
+      setOutput('Sedang menggabungkan PDF...');
       const merged = await PDFDocument.create();
       for (const f of files) {
         const src = await PDFDocument.load(await f.arrayBuffer());
         const pages = await merged.copyPages(src, src.getPageIndices());
         pages.forEach(p => merged.addPage(p));
       }
-      setOutput('PDF berhasil digabung!', await merged.save(), 'merged.pdf');
+      const out = await merged.save();
+      setOutput('PDF berhasil digabung!', out, 'merged.pdf');
     }
 
     async function resizePdfA4() {
       const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
-      if (!file) return setOutput('Pilih 1 file PDF.');
+      if (!file) return setOutput('Pilih 1 file PDF untuk di-resize.');
+
+      setOutput('Sedang mengubah ukuran halaman ke A4...');
       const doc = await PDFDocument.load(await file.arrayBuffer());
-      doc.getPages().forEach(p => p.setSize(595.28, 841.89));
-      setOutput('Ukuran halaman diubah ke A4!', await doc.save({ useObjectStreams: true }), 'resized-a4.pdf');
+      doc.getPages().forEach(page => page.setSize(595.28, 841.89));
+      const out = await doc.save({ useObjectStreams: true });
+      setOutput('Ukuran halaman PDF diubah ke A4!', out, 'resized-a4.pdf');
     }
 
     async function deletePdfPage() {
       const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
-      const num = parseInt(document.getElementById('deletePageNum').value, 10);
-      if (!file || !num) return setOutput('Pilih file PDF dan isi nomor halaman.');
+      const pageNum = parseInt(document.getElementById('deletePageNum').value, 10);
+      if (!file || !pageNum) return setOutput('Pilih file PDF dan isi nomor halaman yang ingin dihapus.');
+
       const doc = await PDFDocument.load(await file.arrayBuffer());
-      if (num < 1 || num > doc.getPageCount() || doc.getPageCount() === 1) return setOutput('Nomor halaman tidak valid.');
-      doc.removePage(num - 1);
-      setOutput(`Halaman ${num} dihapus!`, await doc.save(), `no-page-${num}.pdf`);
+      const total = doc.getPageCount();
+      if (pageNum < 1 || pageNum > total) return setOutput(`Nomor halaman harus antara 1 sampai ${total}.`);
+      if (total === 1) return setOutput('PDF hanya punya 1 halaman, tidak bisa dihapus semua.');
+
+      doc.removePage(pageNum - 1);
+      const out = await doc.save();
+      setOutput(`Halaman ${pageNum} berhasil dihapus!`, out, `edited-no-page-${pageNum}.pdf`);
     }
 
-    async function renderProcessedPdf(file, mode) {
-      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    async function pdfToGrayscale() {
+      const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
+      if (!file) return setOutput('Pilih 1 file PDF berwarna terlebih dahulu.');
+
+      setOutput('Sedang mengubah PDF menjadi hitam putih...');
+      const pdfBytes = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
       const outDoc = await PDFDocument.create();
+
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: 1.4 });
+        const viewport = page.getViewport({ scale: 1.5 });
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.floor(viewport.width));
         canvas.height = Math.max(1, Math.floor(viewport.height));
@@ -469,124 +290,168 @@
         const d = imgData.data;
         for (let j = 0; j < d.length; j += 4) {
           const gray = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
-          const val = mode === 'scan'
-            ? (gray > 205 ? 255 : Math.max(0, Math.min(255, (gray - 128) * 1.45 + 128)))
-            : gray;
-          d[j] = d[j + 1] = d[j + 2] = val;
+          d[j] = gray;
+          d[j + 1] = gray;
+          d[j + 2] = gray;
         }
         ctx.putImageData(imgData, 0, 0);
 
-        const emb = await outDoc.embedJpg(dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.85)));
+        const jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.85));
+        const embedded = await outDoc.embedJpg(jpgBytes);
         const outPage = outDoc.addPage([canvas.width, canvas.height]);
-        outPage.drawImage(emb, { x: 0, y: 0, width: canvas.width, height: canvas.height });
+        outPage.drawImage(embedded, { x: 0, y: 0, width: canvas.width, height: canvas.height });
       }
-      return await outDoc.save({ useObjectStreams: true });
-    }
 
-    async function pdfToGrayscale() {
-      const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
-      if (!file) return setOutput('Pilih 1 file PDF.');
-      setOutput('PDF hitam putih selesai!', await renderProcessedPdf(file, 'gray'), 'grayscale.pdf');
-    }
-
-    async function cleanScannedPdf() {
-      const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
-      if (!file) return setOutput('Pilih 1 file PDF scan.');
-      setOutput('Hasil scan berhasil dibersihkan!', await renderProcessedPdf(file, 'scan'), 'cleaned-scan.pdf');
+      const out = await outDoc.save({ useObjectStreams: true });
+      setOutput('PDF berhasil diubah menjadi hitam putih!', out, 'grayscale.pdf');
     }
 
     async function addManualWatermark() {
       const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
       const text = document.getElementById('watermarkText').value.trim();
-      if (!file || !text) return setOutput('Pilih file PDF dan isi teks watermark.');
+      if (!file) return setOutput('Pilih 1 file PDF terlebih dahulu.');
+      if (!text) return setOutput('Ketik teks watermark sesuai kemauan kamu terlebih dahulu.');
+
+      setOutput(`Menambahkan watermark "${text}" ke semua halaman...`);
       const doc = await PDFDocument.load(await file.arrayBuffer());
       const font = await doc.embedFont(StandardFonts.HelveticaBold);
       const safeText = text.replace(/[^\x20-\x7E]/g, ' ');
+
       doc.getPages().forEach(page => {
         const { width, height } = page.getSize();
-        const size = Math.max(20, Math.min(width, height) / 10);
+        const fontSize = Math.max(20, Math.min(width, height) / 10);
+        const textWidth = font.widthOfTextAtSize(safeText, fontSize);
+        const x = (width - textWidth * Math.cos(Math.PI / 4)) / 2;
+        const y = height / 2 - (textWidth * Math.sin(Math.PI / 4)) / 2;
+
         page.drawText(safeText, {
-          x: width * 0.2,
-          y: height * 0.45,
-          size,
+          x: Math.max(20, x),
+          y: Math.max(20, y),
+          size: fontSize,
           font,
           color: rgb(0.55, 0.55, 0.55),
           opacity: 0.35,
-          rotate: degrees(40)
+          rotate: degrees(45)
         });
       });
-      setOutput(`Watermark "${text}" ditambahkan!`, await doc.save(), 'watermarked.pdf');
+
+      const out = await doc.save();
+      setOutput(`Watermark "${text}" berhasil ditambahkan!`, out, 'watermarked.pdf');
     }
 
     async function rotatePdfPages() {
       const file = [...document.getElementById('editFileInput').files].find(f => f.type === 'application/pdf');
       const angle = parseInt(document.getElementById('rotateAngle').value, 10);
-      if (!file) return setOutput('Pilih 1 file PDF.');
+      if (!file) return setOutput('Pilih 1 file PDF terlebih dahulu.');
+
+      setOutput(`Memutar semua halaman PDF sebesar ${angle}°...`);
       const doc = await PDFDocument.load(await file.arrayBuffer());
-      doc.getPages().forEach(p => p.setRotation(degrees((p.getRotation().angle + angle) % 360)));
-      setOutput(`Halaman diputar ${angle}°!`, await doc.save(), `rotated-${angle}.pdf`);
+      doc.getPages().forEach(page => {
+        const current = page.getRotation().angle;
+        page.setRotation(degrees((current + angle) % 360));
+      });
+
+      const out = await doc.save();
+      setOutput(`Semua halaman berhasil diputar ${angle}°!`, out, `rotated-${angle}.pdf`);
+    }
+
+    async function renderPagesToCanvases(pdfBytes, scale) {
+      const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
+      const canvases = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        canvases.push(canvas);
+      }
+      return canvases;
+    }
+
+    async function buildPdfFromCanvases(canvases, jpegQuality) {
+      const outDoc = await PDFDocument.create();
+      for (const canvas of canvases) {
+        const jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', jpegQuality));
+        const embedded = await outDoc.embedJpg(jpgBytes);
+        const page = outDoc.addPage([canvas.width, canvas.height]);
+        page.drawImage(embedded, { x: 0, y: 0, width: canvas.width, height: canvas.height });
+      }
+      return await outDoc.save({ useObjectStreams: true });
     }
 
     async function compressToTargetKb() {
       const file = document.getElementById('kompresFileInput').files[0];
       if (!file) return setOutput('Pilih file PDF terlebih dahulu.');
+
       const origKb = (file.size / 1024).toFixed(1);
       const targetBytes = selectedKb * 1024;
       const rawBytes = new Uint8Array(await file.arrayBuffer());
 
+      setOutput(`Ukuran awal: ${origKb} KB. Memproses target <= ${selectedKb} KB...`);
+
       const presets = [
-        { scale: 1.5, q: 0.85 }, { scale: 1.2, q: 0.7 }, { scale: 0.9, q: 0.55 },
-        { scale: 0.7, q: 0.4 }, { scale: 0.5, q: 0.25 }, { scale: 0.35, q: 0.15 }
+        { scale: 1.5, q: 0.85 },
+        { scale: 1.3, q: 0.75 },
+        { scale: 1.1, q: 0.65 },
+        { scale: 0.9, q: 0.55 },
+        { scale: 0.75, q: 0.45 },
+        { scale: 0.6, q: 0.35 },
+        { scale: 0.5, q: 0.25 },
+        { scale: 0.4, q: 0.18 },
+        { scale: 0.3, q: 0.12 }
       ];
 
       let bestBytes = null;
+      let lastScale = null;
+      let cachedCanvases = null;
+
       for (const p of presets) {
-        const pdf = await pdfjsLib.getDocument({ data: rawBytes.slice() }).promise;
-        const doc = await PDFDocument.create();
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const vp = page.getViewport({ scale: p.scale });
-          const c = document.createElement('canvas');
-          c.width = Math.max(1, Math.floor(vp.width));
-          c.height = Math.max(1, Math.floor(vp.height));
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, c.width, c.height);
-          await page.render({ canvasContext: ctx, viewport: vp }).promise;
-          const emb = await doc.embedJpg(dataUrlToUint8Array(c.toDataURL('image/jpeg', p.q)));
-          const outPage = doc.addPage([c.width, c.height]);
-          outPage.drawImage(emb, { x: 0, y: 0, width: c.width, height: c.height });
+        if (p.scale !== lastScale) {
+          cachedCanvases = await renderPagesToCanvases(rawBytes.slice(), p.scale);
+          lastScale = p.scale;
         }
-        const cand = await doc.save({ useObjectStreams: true });
-        bestBytes = cand;
-        if (cand.byteLength <= targetBytes) break;
+        const candidate = await buildPdfFromCanvases(cachedCanvases, p.q);
+        if (candidate.byteLength <= targetBytes) {
+          bestBytes = candidate;
+          break;
+        }
+        if (!bestBytes || candidate.byteLength < bestBytes.byteLength) {
+          bestBytes = candidate;
+        }
       }
 
+      const finalKb = (bestBytes.byteLength / 1024).toFixed(1);
       setOutput(
-        `Dari ${origKb} KB menjadi ${(bestBytes.byteLength / 1024).toFixed(1)} KB (target ${selectedKb} KB).`,
+        `Selesai! Dari ${origKb} KB menjadi ${finalKb} KB (target ${selectedKb} KB). Silakan download lalu klik "Hapus File & Bersihkan Memori Sekarang".`,
         bestBytes,
         `pdf-${selectedKb}kb.pdf`
       );
     }
 
     function wipeAll() {
-      ['editFileInput', 'kompresFileInput', 'deletePageNum', 'watermarkText', 'boxTextInput'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-      });
-      pdfProxy = null;
-      historySnapshots = [];
-      document.getElementById('previewStageWrap').classList.add('hidden');
-      document.getElementById('previewEmpty').classList.remove('hidden');
-      document.getElementById('floatingBoxLabel').textContent = 'Teks di sini';
+      document.getElementById('editFileInput').value = '';
+      document.getElementById('kompresFileInput').value = '';
+      document.getElementById('deletePageNum').value = '';
+      document.getElementById('watermarkText').value = '';
+      document.getElementById('rotateAngle').value = '90';
       if (blobUrl) {
         URL.revokeObjectURL(blobUrl);
         blobUrl = null;
       }
+      document.getElementById('downloadBtn').removeAttribute('href');
       document.getElementById('downloadBtn').classList.add('hidden');
       document.getElementById('resultBox').classList.add('hidden');
-      alert('Semua file dan memori sementara sudah dihapus.');
+      alert('Semua file input dan memori sementara di browser sudah dibersihkan.');
     }
+
+    window.addEventListener('beforeunload', () => {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    });
   </script>
 </body>
 </html>
